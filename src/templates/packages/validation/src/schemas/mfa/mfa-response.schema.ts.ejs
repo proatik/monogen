@@ -1,0 +1,20 @@
+import { z } from 'zod';
+
+export const mfaSetupResponseSchema = z.object({
+  secret: z
+    .string()
+    .describe('MFA secret key for manual entry'),
+  qrCode: z
+    .string()
+    .describe('Base64 encoded QR code image for authenticator app'),
+});
+
+export type MfaSetupResponse = z.infer<typeof mfaSetupResponseSchema>;
+
+export const mfaStatusResponseSchema = z.object({
+  enabled: z
+    .boolean()
+    .describe('MFA enabled status'),
+});
+
+export type MfaStatusResponse = z.infer<typeof mfaStatusResponseSchema>;

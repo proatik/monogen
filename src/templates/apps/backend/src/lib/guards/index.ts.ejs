@@ -1,0 +1,7 @@
+<% if (includeAuth) { -%>
+export { JwtAuthGuard } from '@lib/library/guards/auth.guard';
+<% } -%>
+<% if (includeRbac) { -%>
+export { RolesGuard } from '@lib/library/guards/roles.guard';
+export { PermissionsGuard } from '@lib/library/guards/permissions.guard';
+<% } -%>

@@ -1,0 +1,5 @@
+import { createZodDto } from 'nestjs-zod';
+
+import { permissionResponseSchema } from '@<%= projectName %>-packages/validation/schemas/rbac';
+
+export class PermissionResponseDto extends createZodDto(permissionResponseSchema) {}

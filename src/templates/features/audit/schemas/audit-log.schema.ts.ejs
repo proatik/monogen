@@ -1,0 +1,35 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { BaseDocument, baseSchemaOptions } from '@lib/library/modules/mongo/schemas';
+
+@Schema(baseSchemaOptions)
+export class AuditLog extends BaseDocument {
+  @Prop({ index: true })
+  userId?: string;
+
+  @Prop({ required: true })
+  action: string;
+
+  @Prop({ required: true, index: true })
+  resource: string;
+
+  @Prop({ index: true })
+  resourceId?: string;
+
+  @Prop({ type: Object })
+  oldValue?: Record<string, unknown>;
+
+  @Prop({ type: Object })
+  newValue?: Record<string, unknown>;
+
+  @Prop()
+  ipAddress?: string;
+
+  @Prop()
+  userAgent?: string;
+
+  @Prop({ type: Object })
+  metadata?: Record<string, unknown>;
+}
+
+export const AuditLogSchema = SchemaFactory.createForClass(AuditLog);
+AuditLogSchema.index({ createdAt: -1 });

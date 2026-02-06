@@ -1,0 +1,32 @@
+import { Injectable } from '@nestjs/common';
+import { DiskHealthIndicator, HealthCheckService, MemoryHealthIndicator } from '@nestjs/terminus';
+
+import { DatabaseHealthIndicator } from '@lib/library/modules/health/indicators/database-health.indicator';
+<% if (includeRedis) { -%>
+import { RedisHealthIndicator } from '@lib/library/modules/health/indicators/redis-health.indicator';
+<% } -%>
+
+@Injectable()
+export class HealthService {
+  constructor(
+    private readonly health: HealthCheckService,
+    private readonly diskHealth: DiskHealthIndicator,
+    private readonly memoryHealth: MemoryHealthIndicator,
+    private readonly databaseHealthIndicator: DatabaseHealthIndicator<% if (includeRedis) { %>,
+    private readonly redisHealthIndicator: RedisHealthIndicator<% } %>
+  ) {}
+
+  healthCheck() {
+    return this.health.check([
+      () => this.databaseHealthIndicator.pingCheck('database'),
+      () => this.memoryHealth.checkHeap('memory_heap', 2 * 1024 * 1024 * 1024), // 2GB threshold
+      () => this.memoryHealth.checkRSS('memory_rss', 3000 * 1024 * 1024), // 3GB threshold
+      () =>
+        this.diskHealth.checkStorage('disk_storage', {
+          path: '/',
+          thresholdPercent: 0.75
+        })<% if (includeRedis) { %>,
+      () => this.redisHealthIndicator.checkHealth('redis_cache')<% } %>
+    ]);
+  }
+}

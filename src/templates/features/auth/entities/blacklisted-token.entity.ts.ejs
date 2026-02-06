@@ -1,0 +1,15 @@
+import { Column, Entity } from 'typeorm';
+
+import { BaseEntity } from '@lib/library/modules/pg/entities/base/base.entity';
+
+@Entity('blacklisted_tokens')
+export class BlacklistedTokenEntity extends BaseEntity {
+  @Column({ type: 'text' })
+  token: string;
+
+  @Column({ name: 'access_token', type: 'text', nullable: true })
+  accessToken?: string;
+
+  @Column({ name: 'expires_at', type: 'timestamptz' })
+  expiresAt: Date;
+}

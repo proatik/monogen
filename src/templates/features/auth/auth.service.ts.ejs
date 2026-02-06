@@ -1,0 +1,249 @@
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+<% if (isPostgres) { -%>
+import { InjectRepository } from '@nestjs/typeorm';
+
+import { Repository } from 'typeorm';
+<% } -%>
+<% if (isMongodb) { -%>
+import { InjectModel } from '@nestjs/mongoose';
+
+import { Model } from 'mongoose';
+<% } -%>
+import * as bcrypt from 'bcryptjs';
+import { randomBytes } from 'crypto';
+
+import { GatewayException } from '@lib/library/exceptions';
+import { EnvService } from '@lib/library/modules/env';
+<% if (isPostgres) { -%>
+import { BlacklistedTokenEntity } from '@lib/library/modules/pg/entities/<%= appName %>/blacklisted-token.entity';
+import { RefreshTokenEntity } from '@lib/library/modules/pg/entities/<%= appName %>/refresh-token.entity';
+import { UserEntity } from '@lib/library/modules/pg/entities/<%= appName %>/user.entity';
+<% } -%>
+<% if (isMongodb) { -%>
+import { RefreshToken } from '@lib/library/modules/mongo/schemas/<%= appName %>/refresh-token.schema';
+import { User } from '@lib/library/modules/mongo/schemas/<%= appName %>/user.schema';
+<% } -%>
+
+import { LoginDto, RegisterDto } from '@app/<%= appName %>/dtos/auth';
+
+export interface JwtPayload {
+  sub: string;
+  email: string;
+}
+
+export interface TokenResponse {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+  expiresAt: number;
+}
+
+@Injectable()
+export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+  private readonly BCRYPT_SALT_ROUNDS = 10;
+
+  constructor(
+<% if (isPostgres) { -%>
+    @InjectRepository(UserEntity)
+    private readonly userRepository: Repository<UserEntity>,
+    @InjectRepository(RefreshTokenEntity)
+    private readonly refreshTokenRepository: Repository<RefreshTokenEntity>,
+    @InjectRepository(BlacklistedTokenEntity)
+    private readonly blacklistedTokenRepository: Repository<BlacklistedTokenEntity>,
+<% } -%>
+<% if (isMongodb) { -%>
+    @InjectModel(User.name)
+    private readonly userModel: Model<User>,
+    @InjectModel(RefreshToken.name)
+    private readonly refreshTokenModel: Model<RefreshToken>,
+<% } -%>
+    private readonly jwtService: JwtService,
+    private readonly envService: EnvService
+  ) {}
+
+  async register(dto: RegisterDto): Promise<TokenResponse> {
+<% if (isPostgres) { -%>
+    const existingUser = await this.userRepository.findOne({
+      where: { email: dto.email }
+    });
+
+    if (existingUser) {
+      throw new GatewayException('Email already registered', HttpStatus.CONFLICT);
+    }
+
+    const hashedPassword = await bcrypt.hash(dto.password, this.BCRYPT_SALT_ROUNDS);
+
+    const user = await this.userRepository.save({
+      email: dto.email,
+      password: hashedPassword,
+      name: dto.name
+    });
+
+    this.logger.log(`User registered successfully: ${user.email}`);
+    return this.generateTokens(user);
+<% } -%>
+<% if (isMongodb) { -%>
+    const existingUser = await this.userModel.findOne({ email: dto.email });
+
+    if (existingUser) {
+      throw new GatewayException('Email already registered', HttpStatus.CONFLICT);
+    }
+
+    const hashedPassword = await bcrypt.hash(dto.password, this.BCRYPT_SALT_ROUNDS);
+
+    const user = await this.userModel.create({
+      email: dto.email,
+      password: hashedPassword,
+      name: dto.name
+    });
+
+    this.logger.log(`User registered successfully: ${user.email}`);
+    return this.generateTokens(user);
+<% } -%>
+  }
+
+  async login(dto: LoginDto): Promise<TokenResponse> {
+<% if (isPostgres) { -%>
+    const user = await this.userRepository.findOne({
+      where: { email: dto.email }
+    });
+<% } -%>
+<% if (isMongodb) { -%>
+    const user = await this.userModel.findOne({ email: dto.email });
+<% } -%>
+
+    if (!user) {
+      throw new GatewayException('Invalid credentials', HttpStatus.UNAUTHORIZED);
+    }
+
+    const isPasswordValid = await bcrypt.compare(dto.password, user.password);
+    if (!isPasswordValid) {
+      throw new GatewayException('Invalid credentials', HttpStatus.UNAUTHORIZED);
+    }
+
+    return this.generateTokens(user);
+  }
+
+  async refreshToken(token: string): Promise<TokenResponse> {
+    if (!token) {
+      throw new GatewayException('Missing refresh token', HttpStatus.UNAUTHORIZED);
+    }
+
+<% if (isPostgres) { -%>
+    const storedToken = await this.refreshTokenRepository.findOne({
+      where: { token },
+      relations: ['user']
+    });
+
+    if (!storedToken) {
+      throw new GatewayException('Invalid refresh token', HttpStatus.UNAUTHORIZED);
+    }
+
+    if (storedToken.expiresAt < new Date()) {
+      await this.refreshTokenRepository.delete({ id: storedToken.id });
+      throw new GatewayException('Refresh token expired', HttpStatus.UNAUTHORIZED);
+    }
+
+    await this.refreshTokenRepository.delete({ id: storedToken.id });
+    return this.generateTokens(storedToken.user);
+<% } -%>
+<% if (isMongodb) { -%>
+    const storedToken = await this.refreshTokenModel
+      .findOne({ token })
+      .populate('user');
+
+    if (!storedToken) {
+      throw new GatewayException('Invalid refresh token', HttpStatus.UNAUTHORIZED);
+    }
+
+    if (storedToken.expiresAt < new Date()) {
+      await this.refreshTokenModel.deleteOne({ _id: storedToken._id });
+      throw new GatewayException('Refresh token expired', HttpStatus.UNAUTHORIZED);
+    }
+
+    await this.refreshTokenModel.deleteOne({ _id: storedToken._id });
+    return this.generateTokens(storedToken.user as User);
+<% } -%>
+  }
+
+  async logout(userId: string): Promise<{ message: string }> {
+<% if (isPostgres) { -%>
+    await this.refreshTokenRepository.delete({ userId: userId });
+<% } -%>
+<% if (isMongodb) { -%>
+    await this.refreshTokenModel.deleteMany({ user: userId });
+<% } -%>
+
+    this.logger.log(`User logged out: ${userId}`);
+    return { message: 'Logged out successfully' };
+  }
+
+<% if (isPostgres) { -%>
+  private async generateTokens(user: UserEntity): Promise<TokenResponse> {
+    const payload = {
+      sub: user.id.toString(),
+      email: user.email
+    };
+<% } -%>
+<% if (isMongodb) { -%>
+  private async generateTokens(user: User): Promise<TokenResponse> {
+    const payload = {
+      sub: (user._id as unknown as string).toString(),
+      email: user.email
+    };
+<% } -%>
+
+    const accessTokenExpiresIn = this.envService.accessTokenExpiryMinutes * 60;
+    const refreshTokenExpiresIn = this.envService.refreshTokenExpiryHours * 60 * 60;
+
+    const accessToken = this.jwtService.sign(payload, {
+      expiresIn: accessTokenExpiresIn
+    });
+    const refreshToken = randomBytes(32).toString('hex');
+    const expiresAt = new Date(Date.now() + refreshTokenExpiresIn * 1000);
+
+<% if (isPostgres) { -%>
+    await this.refreshTokenRepository.delete({ userId: user.id });
+    await this.refreshTokenRepository.save({
+      userId: user.id,
+      user: user,
+      token: refreshToken,
+      expiresAt
+    });
+<% } -%>
+<% if (isMongodb) { -%>
+    await this.refreshTokenModel.deleteMany({ user: user._id });
+    await this.refreshTokenModel.create({
+      user: user._id,
+      token: refreshToken,
+      expiresAt
+    });
+<% } -%>
+
+    return {
+      accessToken,
+      refreshToken,
+      expiresIn: accessTokenExpiresIn,
+      expiresAt: Date.now() + accessTokenExpiresIn * 1000
+    };
+  }
+
+<% if (isPostgres) { -%>
+  async validateUser(payload: JwtPayload): Promise<UserEntity | null> {
+    return this.userRepository.findOne({
+      where: { id: payload.sub }<% if (includeRbac) { %>,
+      relations: ['roles', 'roles.permissions']<% } %>
+    });
+  }
+<% } -%>
+<% if (isMongodb) { -%>
+  async validateUser(payload: JwtPayload): Promise<User | null> {
+    return this.userModel.findById(payload.sub)<% if (includeRbac) { %>.populate({
+      path: 'roles',
+      populate: { path: 'permissions' }
+    })<% } %>;
+  }
+<% } -%>
+}

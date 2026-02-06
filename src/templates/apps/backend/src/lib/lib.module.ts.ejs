@@ -1,0 +1,52 @@
+import { Global, Module } from '@nestjs/common';
+
+import { EnvModule } from '@lib/library/modules/env';
+<% if (includeHealth) { -%>
+import { HealthModule } from '@lib/library/modules/health';
+<% } -%>
+import { LoggerModule } from '@lib/library/modules/logger';
+<% if (isPostgres) { -%>
+import { PgModule } from '@lib/library/modules/pg';
+<% } -%>
+<% if (isMongodb) { -%>
+import { MongoModule } from '@lib/library/modules/mongo';
+<% } -%>
+<% if (includeRedis) { -%>
+import { RedisModule } from '@lib/library/modules/redis-cache';
+<% } -%>
+<% if (includeQueue) { -%>
+import { QueueModule } from '@lib/library/modules/queue';
+<% } -%>
+<% if (includeEmail) { -%>
+import { EmailModule } from '@lib/library/modules/email';
+<% } -%>
+<% if (includeAudit) { -%>
+import { AuditModule } from '@lib/library/modules/audit';
+<% } -%>
+
+@Global()
+@Module({
+  imports: [
+    EnvModule,
+    LoggerModule,
+<% if (isPostgres) { %>    PgModule,<% } %>
+<% if (isMongodb) { %>    MongoModule,<% } %>
+<% if (includeRedis) { %>    RedisModule,<% } %>
+<% if (includeQueue) { %>    QueueModule,<% } %>
+<% if (includeEmail) { %>    EmailModule,<% } %>
+<% if (includeAudit) { %>    AuditModule,<% } %>
+<% if (includeHealth) { %>    HealthModule<% } %>
+  ],
+  exports: [
+    EnvModule,
+    LoggerModule,
+<% if (isPostgres) { %>    PgModule,<% } %>
+<% if (isMongodb) { %>    MongoModule,<% } %>
+<% if (includeRedis) { %>    RedisModule,<% } %>
+<% if (includeQueue) { %>    QueueModule,<% } %>
+<% if (includeEmail) { %>    EmailModule,<% } %>
+<% if (includeAudit) { %>    AuditModule,<% } %>
+<% if (includeHealth) { %>    HealthModule<% } %>
+  ]
+})
+export class LibModule {}

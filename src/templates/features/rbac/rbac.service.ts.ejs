@@ -1,0 +1,259 @@
+import { Injectable } from '@nestjs/common';
+<% if (isPostgres) { -%>
+import { InjectRepository } from '@nestjs/typeorm';
+
+import { Repository } from 'typeorm';
+<% } -%>
+<% if (isMongodb) { -%>
+import { InjectModel } from '@nestjs/mongoose';
+
+import { Model } from 'mongoose';
+<% } -%>
+
+import { ConflictException, NotFoundException } from '@lib/library/exceptions';
+<% if (isPostgres) { -%>
+import { PermissionEntity } from '@lib/library/modules/pg/entities/<%= appName %>/permission.entity';
+import { RoleEntity } from '@lib/library/modules/pg/entities/<%= appName %>/role.entity';
+import { UserEntity } from '@lib/library/modules/pg/entities/<%= appName %>/user.entity';
+<% } -%>
+<% if (isMongodb) { -%>
+import { Permission } from '@lib/library/modules/mongo/schemas/<%= appName %>/permission.schema';
+import { Role } from '@lib/library/modules/mongo/schemas/<%= appName %>/role.schema';
+import { User } from '@lib/library/modules/mongo/schemas/<%= appName %>/user.schema';
+<% } -%>
+
+@Injectable()
+export class RbacService {
+  constructor(
+<% if (isPostgres) { -%>
+    @InjectRepository(RoleEntity)
+    private readonly roleRepository: Repository<RoleEntity>,
+    @InjectRepository(PermissionEntity)
+    private readonly permissionRepository: Repository<PermissionEntity>,
+    @InjectRepository(UserEntity)
+    private readonly userRepository: Repository<UserEntity>,
+<% } -%>
+<% if (isMongodb) { -%>
+    @InjectModel(Role.name)
+    private readonly roleModel: Model<Role>,
+    @InjectModel(Permission.name)
+    private readonly permissionModel: Model<Permission>,
+    @InjectModel(User.name)
+    private readonly userModel: Model<User>,
+<% } -%>
+  ) {}
+
+  // Roles
+  async findAllRoles() {
+<% if (isPostgres) { -%>
+    return this.roleRepository.find({ relations: ['permissions'] });
+<% } -%>
+<% if (isMongodb) { -%>
+    return this.roleModel.find().populate('permissions');
+<% } -%>
+  }
+
+  async createRole(data: { name: string; description?: string }) {
+<% if (isPostgres) { -%>
+    const existing = await this.roleRepository.findOne({ where: { name: data.name } });
+    if (existing) throw new ConflictException('Role already exists');
+    const role = this.roleRepository.create(data);
+    return this.roleRepository.save(role);
+<% } -%>
+<% if (isMongodb) { -%>
+    const existing = await this.roleModel.findOne({ name: data.name });
+    if (existing) throw new ConflictException('Role already exists');
+    return this.roleModel.create(data);
+<% } -%>
+  }
+
+  async updateRole(id: string, data: { name?: string; description?: string }) {
+<% if (isPostgres) { -%>
+    const role = await this.roleRepository.findOne({ where: { id } });
+    if (!role) throw new NotFoundException('Role');
+    await this.roleRepository.update(id, data);
+    return this.roleRepository.findOne({ where: { id }, relations: ['permissions'] });
+<% } -%>
+<% if (isMongodb) { -%>
+    const role = await this.roleModel.findByIdAndUpdate(id, data, { new: true }).populate('permissions');
+    if (!role) throw new NotFoundException('Role');
+    return role;
+<% } -%>
+  }
+
+  async deleteRole(id: string) {
+<% if (isPostgres) { -%>
+    const result = await this.roleRepository.delete(id);
+    if (result.affected === 0) throw new NotFoundException('Role');
+<% } -%>
+<% if (isMongodb) { -%>
+    const result = await this.roleModel.findByIdAndDelete(id);
+    if (!result) throw new NotFoundException('Role');
+<% } -%>
+    return { message: 'Role deleted' };
+  }
+
+  // Permissions
+  async findAllPermissions() {
+<% if (isPostgres) { -%>
+    return this.permissionRepository.find();
+<% } -%>
+<% if (isMongodb) { -%>
+    return this.permissionModel.find();
+<% } -%>
+  }
+
+  async createPermission(data: { name: string; description?: string }) {
+<% if (isPostgres) { -%>
+    const existing = await this.permissionRepository.findOne({ where: { name: data.name } });
+    if (existing) throw new ConflictException('Permission already exists');
+    const permission = this.permissionRepository.create(data);
+    return this.permissionRepository.save(permission);
+<% } -%>
+<% if (isMongodb) { -%>
+    const existing = await this.permissionModel.findOne({ name: data.name });
+    if (existing) throw new ConflictException('Permission already exists');
+    return this.permissionModel.create(data);
+<% } -%>
+  }
+
+  // Role-Permission assignment
+  async assignPermissionToRole(roleId: string, permissionId: string) {
+<% if (isPostgres) { -%>
+    const role = await this.roleRepository.findOne({ where: { id: roleId }, relations: ['permissions'] });
+    if (!role) throw new NotFoundException('Role');
+    const permission = await this.permissionRepository.findOne({ where: { id: permissionId } });
+    if (!permission) throw new NotFoundException('Permission');
+    role.permissions.push(permission);
+    return this.roleRepository.save(role);
+<% } -%>
+<% if (isMongodb) { -%>
+    const role = await this.roleModel.findById(roleId);
+    if (!role) throw new NotFoundException('Role');
+    const permission = await this.permissionModel.findById(permissionId);
+    if (!permission) throw new NotFoundException('Permission');
+    await this.roleModel.findByIdAndUpdate(roleId, { $addToSet: { permissions: permissionId } });
+    return this.roleModel.findById(roleId).populate('permissions');
+<% } -%>
+  }
+
+  async removePermissionFromRole(roleId: string, permissionId: string) {
+<% if (isPostgres) { -%>
+    const role = await this.roleRepository.findOne({ where: { id: roleId }, relations: ['permissions'] });
+    if (!role) throw new NotFoundException('Role');
+    role.permissions = role.permissions.filter(p => p.id !== permissionId);
+    return this.roleRepository.save(role);
+<% } -%>
+<% if (isMongodb) { -%>
+    await this.roleModel.findByIdAndUpdate(roleId, { $pull: { permissions: permissionId } });
+    return this.roleModel.findById(roleId).populate('permissions');
+<% } -%>
+  }
+
+  async getUserPermissions(userId: string): Promise<string[]> {
+<% if (isPostgres) { -%>
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+      relations: ['roles', 'roles.permissions']
+    });
+
+    if (!user || !user.roles || user.roles.length === 0) {
+      return [];
+    }
+
+    const permissions: string[] = [];
+    for (const role of user.roles) {
+      if (role.permissions) {
+        permissions.push(...role.permissions.map(p => p.name));
+      }
+    }
+    return [...new Set(permissions)];
+<% } -%>
+<% if (isMongodb) { -%>
+    const user = await this.userModel
+      .findById(userId)
+      .populate({
+        path: 'roles',
+        populate: { path: 'permissions' }
+      });
+
+    if (!user || !user.roles || user.roles.length === 0) {
+      return [];
+    }
+
+    const permissions: string[] = [];
+    for (const role of user.roles as Array<{ permissions?: Array<{ name: string }> }>) {
+      if (role.permissions) {
+        permissions.push(...role.permissions.map(p => p.name));
+      }
+    }
+    return [...new Set(permissions)];
+<% } -%>
+  }
+
+  async getUserRoles(userId: string): Promise<string[]> {
+<% if (isPostgres) { -%>
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+      relations: ['roles']
+    });
+
+    if (!user || !user.roles || user.roles.length === 0) {
+      return [];
+    }
+
+    return user.roles.map(role => role.name);
+<% } -%>
+<% if (isMongodb) { -%>
+    const user = await this.userModel
+      .findById(userId)
+      .populate('roles');
+
+    if (!user || !user.roles || user.roles.length === 0) {
+      return [];
+    }
+
+    return (user.roles as unknown as Array<{ name: string }>).map(role => role.name);
+<% } -%>
+  }
+
+  async assignRoleToUser(userId: string, roleId: string) {
+<% if (isPostgres) { -%>
+    const user = await this.userRepository.findOne({ where: { id: userId }, relations: ['roles'] });
+    if (!user) throw new NotFoundException('User');
+
+    const role = await this.roleRepository.findOne({ where: { id: roleId } });
+    if (!role) throw new NotFoundException('Role');
+
+    if (!user.roles) {
+      user.roles = [];
+    }
+    user.roles.push(role);
+    return this.userRepository.save(user);
+<% } -%>
+<% if (isMongodb) { -%>
+    const user = await this.userModel.findById(userId);
+    if (!user) throw new NotFoundException('User');
+
+    const role = await this.roleModel.findById(roleId);
+    if (!role) throw new NotFoundException('Role');
+
+    await this.userModel.findByIdAndUpdate(userId, { $addToSet: { roles: roleId } });
+    return this.userModel.findById(userId).populate('roles');
+<% } -%>
+  }
+
+  async removeRoleFromUser(userId: string, roleId: string) {
+<% if (isPostgres) { -%>
+    const user = await this.userRepository.findOne({ where: { id: userId }, relations: ['roles'] });
+    if (!user) throw new NotFoundException('User');
+
+    user.roles = user.roles.filter(r => r.id !== roleId);
+    return this.userRepository.save(user);
+<% } -%>
+<% if (isMongodb) { -%>
+    await this.userModel.findByIdAndUpdate(userId, { $pull: { roles: roleId } });
+    return this.userModel.findById(userId).populate('roles');
+<% } -%>
+  }
+}

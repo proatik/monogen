@@ -1,0 +1,11 @@
+<% if (includeAuth) { -%>
+export { User, UserSchema } from '@lib/library/modules/mongo/schemas/<%= appName %>/user.schema';
+export { RefreshToken, RefreshTokenSchema } from '@lib/library/modules/mongo/schemas/<%= appName %>/refresh-token.schema';
+<% } -%>
+<% if (includeRbac) { -%>
+export { Role, RoleSchema } from '@lib/library/modules/mongo/schemas/<%= appName %>/role.schema';
+export { Permission, PermissionSchema } from '@lib/library/modules/mongo/schemas/<%= appName %>/permission.schema';
+<% } -%>
+<% if (includeAudit) { -%>
+export { AuditLog, AuditLogSchema } from '@lib/library/modules/mongo/schemas/<%= appName %>/audit-log.schema';
+<% } -%>

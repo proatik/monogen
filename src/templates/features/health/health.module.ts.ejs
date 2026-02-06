@@ -1,0 +1,32 @@
+import { Global, Module } from '@nestjs/common';
+import { TerminusModule } from '@nestjs/terminus';
+import { ThrottlerModule } from '@nestjs/throttler';
+
+import { HealthController } from '@lib/library/modules/health/health.controller';
+import { HealthService } from '@lib/library/modules/health/health.service';
+import { DatabaseHealthIndicator } from '@lib/library/modules/health/indicators/database-health.indicator';
+<% if (includeRedis) { -%>
+import { RedisHealthIndicator } from '@lib/library/modules/health/indicators/redis-health.indicator';
+<% } -%>
+
+@Global()
+@Module({
+  imports: [
+    TerminusModule.forRoot({ errorLogStyle: 'pretty' }),
+    ThrottlerModule.forRoot([
+      {
+        name: 'default',
+        ttl: 60000,
+        limit: 100
+      }
+    ])
+  ],
+  controllers: [HealthController],
+  providers: [
+    HealthService,
+    DatabaseHealthIndicator<% if (includeRedis) { %>,
+    RedisHealthIndicator<% } %>
+  ],
+  exports: [HealthService]
+})
+export class HealthModule {}

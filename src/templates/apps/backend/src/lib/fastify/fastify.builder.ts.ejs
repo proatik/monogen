@@ -1,0 +1,5 @@
+import { NestFastifyApplication } from '@nestjs/platform-fastify';
+
+export async function configureFastifyApp(app: NestFastifyApplication): Promise<void> {
+  app.enableShutdownHooks();
+}

@@ -1,0 +1,7 @@
+import type { NextConfig } from 'next';
+
+const nextConfig: NextConfig = {
+  transpilePackages: ['@<%= projectName %>/validation', '@<%= projectName %>/shared'],
+};
+
+export default nextConfig;

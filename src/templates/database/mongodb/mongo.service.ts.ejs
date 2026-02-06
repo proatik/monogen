@@ -1,0 +1,21 @@
+import { Injectable } from '@nestjs/common';
+import { InjectConnection } from '@nestjs/mongoose';
+import { Connection } from 'mongoose';
+
+@Injectable()
+export class MongoService {
+  constructor(@InjectConnection() private readonly connection: Connection) {}
+
+  async healthCheck(): Promise<boolean> {
+    try {
+      const state = this.connection.readyState;
+      return state === 1; // 1 = connected
+    } catch {
+      return false;
+    }
+  }
+
+  getConnection(): Connection {
+    return this.connection;
+  }
+}

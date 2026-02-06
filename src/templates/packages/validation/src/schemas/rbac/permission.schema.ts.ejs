@@ -1,0 +1,25 @@
+import { z } from 'zod';
+
+export const createPermissionSchema = z.object({
+  name: z
+    .string()
+    .min(2)
+    .max(100)
+    .describe('Permission name in format resource:action. Example: users:read'),
+  description: z
+    .string()
+    .max(255)
+    .optional()
+    .describe('Permission description. Example: Allows reading user data')
+});
+
+export const permissionResponseSchema = z.object({
+  id: z.string().describe('Permission ID'),
+  name: z.string().describe('Permission name'),
+  description: z.string().nullable().describe('Permission description'),
+  createdAt: z.string().describe('Creation timestamp'),
+  updatedAt: z.string().describe('Last update timestamp')
+});
+
+export type CreatePermissionInput = z.infer<typeof createPermissionSchema>;
+export type PermissionResponse = z.infer<typeof permissionResponseSchema>;

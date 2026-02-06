@@ -1,0 +1,174 @@
+import { Injectable } from '@nestjs/common';
+<% if (isPostgres) { -%>
+import { InjectRepository } from '@nestjs/typeorm';
+
+import { Repository } from 'typeorm';
+<% } -%>
+<% if (isMongodb) { -%>
+import { InjectModel } from '@nestjs/mongoose';
+
+import { Model } from 'mongoose';
+<% } -%>
+import * as QRCode from 'qrcode';
+import * as speakeasy from 'speakeasy';
+
+import { NotFoundException, UnauthorizedException } from '@lib/library/exceptions';
+import { EnvService } from '@lib/library/modules/env';
+<% if (isPostgres) { -%>
+import { UserEntity } from '@lib/library/modules/pg/entities/<%= appName %>/user.entity';
+<% } -%>
+<% if (isMongodb) { -%>
+import { User } from '@lib/library/modules/mongo/schemas/<%= appName %>/user.schema';
+<% } -%>
+
+@Injectable()
+export class MfaService {
+  constructor(
+<% if (isPostgres) { -%>
+    @InjectRepository(UserEntity)
+    private readonly userRepository: Repository<UserEntity>,
+<% } -%>
+<% if (isMongodb) { -%>
+    @InjectModel(User.name)
+    private readonly userModel: Model<User>,
+<% } -%>
+    private readonly envService: EnvService,
+  ) {}
+
+  async getStatus(userId: string) {
+<% if (isPostgres) { -%>
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+<% } -%>
+<% if (isMongodb) { -%>
+    const user = await this.userModel.findById(userId);
+<% } -%>
+
+    if (!user) {
+      throw new NotFoundException('User');
+    }
+
+    return { enabled: user.mfaEnabled ?? false };
+  }
+
+  async generateSecret(userId: string) {
+<% if (isPostgres) { -%>
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+<% } -%>
+<% if (isMongodb) { -%>
+    const user = await this.userModel.findById(userId);
+<% } -%>
+
+    if (!user) {
+      throw new NotFoundException('User');
+    }
+
+    const secret = speakeasy.generateSecret({
+      name: `${this.envService.mfaAppName} (${user.email})`
+    });
+
+<% if (isPostgres) { -%>
+    await this.userRepository.update(userId, { mfaSecret: secret.base32 });
+<% } -%>
+<% if (isMongodb) { -%>
+    await this.userModel.findByIdAndUpdate(userId, { mfaSecret: secret.base32 });
+<% } -%>
+
+    const qrCode = await QRCode.toDataURL(secret.otpauth_url!);
+
+    return {
+      secret: secret.base32,
+      qrCode,
+    };
+  }
+
+  async verifyAndEnable(userId: string, code: string) {
+<% if (isPostgres) { -%>
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+<% } -%>
+<% if (isMongodb) { -%>
+    const user = await this.userModel.findById(userId);
+<% } -%>
+
+    if (!user || !user.mfaSecret) {
+      throw new NotFoundException('User or MFA secret');
+    }
+
+    const isValid = speakeasy.totp.verify({
+      secret: user.mfaSecret,
+      encoding: 'base32',
+      token: code,
+    });
+
+    if (!isValid) {
+      throw new UnauthorizedException('Invalid MFA code');
+    }
+
+<% if (isPostgres) { -%>
+    await this.userRepository.update(userId, { mfaEnabled: true });
+<% } -%>
+<% if (isMongodb) { -%>
+    await this.userModel.findByIdAndUpdate(userId, { mfaEnabled: true });
+<% } -%>
+
+    return { message: 'MFA enabled successfully' };
+  }
+
+  async validateCode(userId: string, code: string) {
+<% if (isPostgres) { -%>
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+<% } -%>
+<% if (isMongodb) { -%>
+    const user = await this.userModel.findById(userId);
+<% } -%>
+
+    if (!user || !user.mfaSecret || !user.mfaEnabled) {
+      throw new UnauthorizedException('MFA not enabled');
+    }
+
+    const valid = speakeasy.totp.verify({
+      secret: user.mfaSecret,
+      encoding: 'base32',
+      token: code,
+    });
+
+    return { enabled: valid };
+  }
+
+  async disable(userId: string, code: string) {
+<% if (isPostgres) { -%>
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+<% } -%>
+<% if (isMongodb) { -%>
+    const user = await this.userModel.findById(userId);
+<% } -%>
+
+    if (!user || !user.mfaSecret || !user.mfaEnabled) {
+      throw new UnauthorizedException('MFA not enabled');
+    }
+
+    const valid = speakeasy.totp.verify({
+      secret: user.mfaSecret,
+      encoding: 'base32',
+      token: code,
+    });
+
+    if (!valid) {
+      throw new UnauthorizedException('Invalid MFA code');
+    }
+
+<% if (isPostgres) { -%>
+    await this.userRepository.update(userId, {
+      mfaEnabled: false,
+      mfaSecret: null,
+    });
+<% } -%>
+<% if (isMongodb) { -%>
+    await this.userModel.findByIdAndUpdate(userId, {
+      mfaEnabled: false,
+      mfaSecret: null,
+    });
+<% } -%>
+
+    return { message: 'MFA disabled successfully' };
+  }
+}

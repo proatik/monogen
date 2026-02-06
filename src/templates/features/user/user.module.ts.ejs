@@ -1,0 +1,32 @@
+import { Module } from '@nestjs/common';
+<% if (isPostgres) { -%>
+import { TypeOrmModule } from '@nestjs/typeorm';
+<% } -%>
+<% if (isMongodb) { -%>
+import { MongooseModule } from '@nestjs/mongoose';
+<% } -%>
+
+<% if (isPostgres) { -%>
+import { UserEntity } from '@lib/library/modules/pg/entities/<%= appName %>/user.entity';
+<% } -%>
+<% if (isMongodb) { -%>
+import { User, UserSchema } from '@lib/library/modules/mongo/schemas/<%= appName %>/user.schema';
+<% } -%>
+
+import { UserController } from '@app/<%= appName %>/modules/user/user.controller';
+import { UserService } from '@app/<%= appName %>/modules/user/user.service';
+
+@Module({
+  imports: [
+<% if (isPostgres) { -%>
+    TypeOrmModule.forFeature([UserEntity]),
+<% } -%>
+<% if (isMongodb) { -%>
+    MongooseModule.forFeature([{ name: User.name, schema: UserSchema }]),
+<% } -%>
+  ],
+  controllers: [UserController],
+  providers: [UserService],
+  exports: [UserService],
+})
+export class UserModule {}

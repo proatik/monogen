@@ -1,0 +1,78 @@
+import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+
+import { CurrentUser } from '@lib/library/decorators';
+
+import { MessageResponseDto } from '@app/<%= appName %>/dtos/common/message-response.dto';
+
+import { VerifyMfaDto } from '@app/<%= appName %>/dtos/mfa/request/verify-mfa.dto';
+
+import { MfaSetupResponseDto } from '@app/<%= appName %>/dtos/mfa/response/mfa-setup-response.dto';
+import { MfaStatusResponseDto } from '@app/<%= appName %>/dtos/mfa/response/mfa-status-response.dto';
+
+import { MfaService } from '@app/<%= appName %>/modules/mfa/mfa.service';
+
+@ApiTags('Multi-Factor Authentication')
+@ApiBearerAuth('JWT')
+@Controller('mfa')
+export class MfaController {
+  constructor(private readonly mfaService: MfaService) {}
+
+  @Get('status')
+  @ApiOperation({ summary: 'Get MFA status for current user' })
+  @ApiResponse({ status: 200, description: 'MFA status', type: MfaStatusResponseDto })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async getStatus(@CurrentUser('id') userId: string): Promise<MfaStatusResponseDto> {
+    return this.mfaService.getStatus(userId);
+  }
+
+  @Post('setup')
+  @ApiOperation({ summary: 'Generate MFA secret for setup' })
+  @ApiResponse({ status: 200, description: 'MFA secret and QR code generated', type: MfaSetupResponseDto })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async setup(@CurrentUser('id') userId: string): Promise<MfaSetupResponseDto> {
+    return this.mfaService.generateSecret(userId);
+  }
+
+  @Post('verify')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Verify and enable MFA' })
+  @ApiBody({ type: VerifyMfaDto })
+  @ApiResponse({ status: 200, description: 'MFA successfully enabled', type: MessageResponseDto })
+  @ApiResponse({ status: 400, description: 'Invalid MFA code' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async verify(
+    @CurrentUser('id') userId: string,
+    @Body() dto: VerifyMfaDto,
+  ): Promise<MessageResponseDto> {
+    return this.mfaService.verifyAndEnable(userId, dto.code);
+  }
+
+  @Post('validate')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Validate MFA code' })
+  @ApiBody({ type: VerifyMfaDto })
+  @ApiResponse({ status: 200, description: 'MFA code is valid', type: MfaStatusResponseDto })
+  @ApiResponse({ status: 400, description: 'Invalid MFA code' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async validate(
+    @CurrentUser('id') userId: string,
+    @Body() dto: VerifyMfaDto,
+  ): Promise<MfaStatusResponseDto> {
+    return this.mfaService.validateCode(userId, dto.code);
+  }
+
+  @Post('disable')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Disable MFA' })
+  @ApiBody({ type: VerifyMfaDto })
+  @ApiResponse({ status: 200, description: 'MFA successfully disabled', type: MessageResponseDto })
+  @ApiResponse({ status: 400, description: 'Invalid MFA code' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async disable(
+    @CurrentUser('id') userId: string,
+    @Body() dto: VerifyMfaDto,
+  ): Promise<MessageResponseDto> {
+    return this.mfaService.disable(userId, dto.code);
+  }
+}

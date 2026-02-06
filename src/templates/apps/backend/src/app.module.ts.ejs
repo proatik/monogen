@@ -1,0 +1,37 @@
+import { Module } from '@nestjs/common';
+import { APP_GUARD, APP_PIPE } from '@nestjs/core';
+
+import { ZodValidationPipe } from 'nestjs-zod';
+
+import { LibModule } from '@lib/library';
+<% if (includeAuth) { -%>
+import { JwtAuthGuard } from '@lib/library/guards';
+<% } -%>
+
+<% if (includeAuth) { -%>
+import { AuthModule } from '@app/<%= appName %>/modules/auth/auth.module';
+<% } -%>
+<% if (includeMfa) { -%>
+import { MfaModule } from '@app/<%= appName %>/modules/mfa/mfa.module';
+<% } -%>
+<% if (includeUser) { -%>
+import { UserModule } from '@app/<%= appName %>/modules/user/user.module';
+<% } -%>
+<% if (includeRbac) { -%>
+import { RbacModule } from '@app/<%= appName %>/modules/rbac/rbac.module';
+<% } -%>
+
+@Module({
+  imports: [
+    LibModule<% if (includeAuth || includeMfa || includeUser || includeRbac) { %>,<% } %>
+<% if (includeAuth) { %>    AuthModule<% if (includeMfa || includeUser || includeRbac) { %>,<% } %><% } %>
+<% if (includeMfa) { %>    MfaModule<% if (includeUser || includeRbac) { %>,<% } %><% } %>
+<% if (includeUser) { %>    UserModule<% if (includeRbac) { %>,<% } %><% } %>
+<% if (includeRbac) { %>    RbacModule<% } %>
+  ],
+  providers: [
+    { provide: APP_PIPE, useClass: ZodValidationPipe }<% if (includeAuth) { %>,
+    { provide: APP_GUARD, useClass: JwtAuthGuard }<% } %>
+  ]
+})
+export class AppModule {}

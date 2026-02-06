@@ -1,0 +1,88 @@
+import { HttpException, HttpStatus } from '@nestjs/common';
+
+export class AppException extends HttpException {
+  constructor(
+    message: string,
+    statusCode: HttpStatus = HttpStatus.BAD_REQUEST,
+    public readonly code?: string,
+  ) {
+    super(
+      {
+        statusCode,
+        message,
+        code,
+        timestamp: new Date().toISOString(),
+      },
+      statusCode,
+    );
+  }
+}
+
+export class GatewayException extends HttpException {
+  constructor(
+    messageOrError: string | Error | unknown,
+    statusCode: HttpStatus = HttpStatus.BAD_REQUEST,
+  ) {
+    let message: string;
+    let originalError: Error | undefined;
+
+    if (messageOrError instanceof GatewayException) {
+      throw messageOrError;
+    }
+
+    if (messageOrError instanceof HttpException) {
+      throw messageOrError;
+    }
+
+    if (messageOrError instanceof Error) {
+      message = messageOrError.message;
+      originalError = messageOrError;
+    } else if (typeof messageOrError === 'string') {
+      message = messageOrError;
+    } else {
+      message = 'An unexpected error occurred';
+    }
+
+    super(
+      {
+        statusCode,
+        message,
+        timestamp: new Date().toISOString(),
+        ...(originalError && process.env.NODE_ENV === 'development'
+          ? { stack: originalError.stack }
+          : {}),
+      },
+      statusCode,
+    );
+  }
+}
+
+export class NotFoundException extends AppException {
+  constructor(resource: string) {
+    super(`${resource} not found`, HttpStatus.NOT_FOUND, 'NOT_FOUND');
+  }
+}
+
+export class UnauthorizedException extends AppException {
+  constructor(message = 'Unauthorized') {
+    super(message, HttpStatus.UNAUTHORIZED, 'UNAUTHORIZED');
+  }
+}
+
+export class ForbiddenException extends AppException {
+  constructor(message = 'Forbidden') {
+    super(message, HttpStatus.FORBIDDEN, 'FORBIDDEN');
+  }
+}
+
+export class ConflictException extends AppException {
+  constructor(message: string) {
+    super(message, HttpStatus.CONFLICT, 'CONFLICT');
+  }
+}
+
+export class ValidationException extends AppException {
+  constructor(message: string) {
+    super(message, HttpStatus.BAD_REQUEST, 'VALIDATION_ERROR');
+  }
+}

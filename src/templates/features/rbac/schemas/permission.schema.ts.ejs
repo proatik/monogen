@@ -1,0 +1,13 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { BaseDocument, baseSchemaOptions } from '@lib/library/modules/mongo/schemas';
+
+@Schema(baseSchemaOptions)
+export class Permission extends BaseDocument {
+  @Prop({ required: true, unique: true })
+  name: string;
+
+  @Prop()
+  description?: string;
+}
+
+export const PermissionSchema = SchemaFactory.createForClass(Permission);

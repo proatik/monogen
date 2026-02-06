@@ -1,0 +1,34 @@
+{
+  "name": "@<%= projectName %>/validation",
+  "version": "0.0.1",
+  "private": true,
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    },
+    "./schemas/*": {
+      "types": "./dist/schemas/*.d.ts",
+      "import": "./dist/schemas/*.mjs",
+      "require": "./dist/schemas/*.js"
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "zod": "<%= versions['zod'] %>"
+  },
+  "devDependencies": {
+    "@types/node": "<%= versions['@types/node'] %>",
+    "tsup": "<%= versions['tsup'] %>",
+    "typescript": "<%= versions['typescript'] %>"
+  }
+}

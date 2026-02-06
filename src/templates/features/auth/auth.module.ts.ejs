@@ -1,0 +1,53 @@
+import { Module } from '@nestjs/common';
+import { JwtModule, JwtSignOptions } from '@nestjs/jwt';
+import { PassportModule } from '@nestjs/passport';
+<% if (isPostgres) { -%>
+import { TypeOrmModule } from '@nestjs/typeorm';
+<% } -%>
+<% if (isMongodb) { -%>
+import { MongooseModule } from '@nestjs/mongoose';
+<% } -%>
+
+<% if (isPostgres) { -%>
+import { BlacklistedTokenEntity } from '@lib/library/modules/pg/entities/<%= appName %>/blacklisted-token.entity';
+import { RefreshTokenEntity } from '@lib/library/modules/pg/entities/<%= appName %>/refresh-token.entity';
+import { UserEntity } from '@lib/library/modules/pg/entities/<%= appName %>/user.entity';
+<% } -%>
+<% if (isMongodb) { -%>
+import { RefreshToken, RefreshTokenSchema } from '@lib/library/modules/mongo/schemas/<%= appName %>/refresh-token.schema';
+import { User, UserSchema } from '@lib/library/modules/mongo/schemas/<%= appName %>/user.schema';
+<% } -%>
+import { EnvModule, EnvService } from '@lib/library/modules/env';
+import { JwtStrategy } from '@lib/library/modules/services/jwt.strategy';
+
+import { AuthController } from '@app/<%= appName %>/modules/auth/auth.controller';
+import { AuthService } from '@app/<%= appName %>/modules/auth/auth.service';
+
+@Module({
+  imports: [
+    EnvModule,
+    PassportModule.register({ defaultStrategy: 'jwt' }),
+    JwtModule.registerAsync({
+      inject: [EnvService],
+      useFactory: (envService: EnvService) => ({
+        secret: envService.jwtSecret,
+        signOptions: {
+          expiresIn: envService.jwtAccessExpiresIn
+        } as JwtSignOptions
+      })
+    })<% if (isPostgres || isMongodb) { %>,<% } %>
+<% if (isPostgres) { -%>
+    TypeOrmModule.forFeature([UserEntity, RefreshTokenEntity, BlacklistedTokenEntity])
+<% } -%>
+<% if (isMongodb) { -%>
+    MongooseModule.forFeature([
+      { name: User.name, schema: UserSchema },
+      { name: RefreshToken.name, schema: RefreshTokenSchema }
+    ])
+<% } -%>
+  ],
+  controllers: [AuthController],
+  providers: [AuthService, JwtStrategy],
+  exports: [AuthService]
+})
+export class AuthModule {}

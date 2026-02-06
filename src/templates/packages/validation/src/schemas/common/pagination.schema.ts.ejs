@@ -1,0 +1,48 @@
+import { z } from 'zod';
+
+export const paginationSchema = z.object({
+  page: z
+    .coerce
+    .number()
+    .min(1)
+    .default(1)
+    .describe('Page number for pagination. Default: 1'),
+  limit: z
+    .coerce
+    .number()
+    .min(1)
+    .max(100)
+    .default(10)
+    .describe('Number of items per page. Default: 10, Max: 100'),
+  sortBy: z
+    .string()
+    .optional()
+    .describe('Field name to sort by. Example: createdAt'),
+  sortOrder: z
+    .enum(['asc', 'desc'])
+    .default('desc')
+    .describe('Sort order. Default: desc'),
+});
+
+export type PaginationDto = z.infer<typeof paginationSchema>;
+
+export const paginatedResponseSchema = <T extends z.ZodType>(itemSchema: T) =>
+  z.object({
+    items: z
+      .array(itemSchema)
+      .describe('Array of items for the current page'),
+    meta: z.object({
+      page: z
+        .number()
+        .describe('Current page number'),
+      limit: z
+        .number()
+        .describe('Number of items per page'),
+      total: z
+        .number()
+        .describe('Total number of items'),
+      totalPages: z
+        .number()
+        .describe('Total number of pages'),
+    }),
+  });

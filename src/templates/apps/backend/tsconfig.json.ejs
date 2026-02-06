@@ -1,0 +1,35 @@
+{
+  "ts-node": {
+    "require": ["tsconfig-paths/register"],
+    "transpileOnly": true
+  },
+  "compilerOptions": {
+    "module": "commonjs",
+    "target": "ES2022",
+    "declaration": true,
+    "removeComments": true,
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "allowSyntheticDefaultImports": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "sourceMap": true,
+    "outDir": "./dist",
+    "baseUrl": "./",
+    "incremental": true,
+    "skipLibCheck": true,
+    "strictNullChecks": false,
+    "noImplicitAny": false,
+    "strictBindCallApply": false,
+    "forceConsistentCasingInFileNames": false,
+    "noFallthroughCasesInSwitch": false,
+    "paths": {
+      "@lib/library": ["libs/library/src"],
+      "@lib/library/*": ["libs/library/src/*"],
+      "@app/<%= appName %>": ["apps/<%= appName %>/src"],
+      "@app/<%= appName %>/*": ["apps/<%= appName %>/src/*"],
+      "@<%= projectName %>-packages/validation": ["../../packages/validation/src"],
+      "@<%= projectName %>-packages/validation/*": ["../../packages/validation/src/*"]
+    }
+  }
+}

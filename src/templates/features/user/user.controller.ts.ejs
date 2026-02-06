@@ -1,0 +1,73 @@
+import { Body, Controller, Delete, Get, Param, Patch, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+
+<% if (includeAuth) { -%>
+import { CurrentUser } from '@lib/library/decorators';
+<% } -%>
+
+import { MessageResponseDto } from '@app/<%= appName %>/dtos/common/message-response.dto';
+import { PaginationDto } from '@app/<%= appName %>/dtos/common/pagination.dto';
+
+import { UpdateUserDto } from '@app/<%= appName %>/dtos/user/request/update-user.dto';
+
+import { UserListResponseDto } from '@app/<%= appName %>/dtos/user/response/user-list-response.dto';
+import { UserResponseDto } from '@app/<%= appName %>/dtos/user/response/user-response.dto';
+
+import { UserService } from '@app/<%= appName %>/modules/user/user.service';
+
+@ApiTags('Users')
+@ApiBearerAuth('JWT')
+@Controller('users')
+export class UserController {
+  constructor(private readonly userService: UserService) {}
+
+  @Get()
+  @ApiOperation({ summary: 'Get all users with pagination' })
+  @ApiResponse({ status: 200, description: 'List of users with pagination metadata', type: UserListResponseDto })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async findAll(@Query() query: PaginationDto): Promise<UserListResponseDto> {
+    return this.userService.findAll(query);
+  }
+
+<% if (includeAuth) { -%>
+  @Get('me')
+  @ApiOperation({ summary: 'Get current user profile' })
+  @ApiResponse({ status: 200, description: 'Current user profile', type: UserResponseDto })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async getMe(@CurrentUser('id') userId: string): Promise<UserResponseDto> {
+    return this.userService.findById(userId);
+  }
+<% } -%>
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get user by ID' })
+  @ApiParam({ name: 'id', type: String, description: 'User ID' })
+  @ApiResponse({ status: 200, description: 'User found', type: UserResponseDto })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  async findOne(@Param('id') id: string): Promise<UserResponseDto> {
+    return this.userService.findById(id);
+  }
+
+  @Patch(':id')
+  @ApiOperation({ summary: 'Update user' })
+  @ApiParam({ name: 'id', type: String, description: 'User ID' })
+  @ApiBody({ type: UpdateUserDto })
+  @ApiResponse({ status: 200, description: 'User updated successfully', type: UserResponseDto })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  async update(@Param('id') id: string, @Body() dto: UpdateUserDto): Promise<UserResponseDto> {
+    return this.userService.update(id, dto);
+  }
+
+  @Delete(':id')
+  @ApiOperation({ summary: 'Delete user' })
+  @ApiParam({ name: 'id', type: String, description: 'User ID' })
+  @ApiResponse({ status: 200, description: 'User deleted successfully', type: MessageResponseDto })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  async remove(@Param('id') id: string): Promise<MessageResponseDto> {
+    return this.userService.remove(id);
+  }
+}

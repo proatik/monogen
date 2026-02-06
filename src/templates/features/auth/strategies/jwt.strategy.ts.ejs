@@ -1,0 +1,48 @@
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { PassportStrategy } from '@nestjs/passport';
+import { ExtractJwt, Strategy } from 'passport-jwt';
+import { EnvService } from '@lib/library/modules/env';
+import { AuthService, JwtPayload } from '@app/<%= appName %>/modules/auth/auth.service';
+
+@Injectable()
+export class JwtStrategy extends PassportStrategy(Strategy) {
+  constructor(
+    private readonly envService: EnvService,
+    private readonly authService: AuthService,
+  ) {
+    super({
+      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      ignoreExpiration: false,
+      secretOrKey: envService.jwtSecret,
+    });
+  }
+
+  async validate(payload: JwtPayload) {
+    const user = await this.authService.validateUser(payload);
+
+    if (!user) {
+      throw new UnauthorizedException();
+    }
+
+<% if (includeRbac) { %>
+    // Flatten roles and permissions for guards
+<% if (isPostgres) { %>    const roles = user.roles?.map((role) => role.name) || [];
+    const permissions = user.roles?.flatMap((role) =>
+      role.permissions?.map((p) => p.name) || []
+    ) || [];<% } %>
+<% if (isMongodb) { %>    const populatedRoles = user.roles as unknown as Array<{ name: string; permissions?: Array<{ name: string }> }>;
+    const roles = populatedRoles?.map((role) => role.name) || [];
+    const permissions = populatedRoles?.flatMap((role) =>
+      role.permissions?.map((p) => p.name) || []
+    ) || [];<% } %>
+
+    return {
+      ...user,
+      roles,
+      permissions: [...new Set(permissions)], // Remove duplicates
+    };
+<% } else { %>
+    return user;
+<% } %>
+  }
+}

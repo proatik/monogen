@@ -1,0 +1,53 @@
+import { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+
+export async function setupSwagger(
+  app: NestFastifyApplication,
+  apiPrefix: string,
+): Promise<void> {
+  const config = new DocumentBuilder()
+    .setTitle('<%= projectName %> API')
+    .setDescription('<%= description %>')
+    .setVersion('1.0.0')
+<% if (includeAuth) { %>    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+      },
+      'JWT',
+    )<% } %>
+    .build();
+
+  const document = SwaggerModule.createDocument(app, config);
+
+  const fastify = app.getHttpAdapter().getInstance();
+
+  fastify.get('/' + apiPrefix + '/docs/openapi.json', () => document);
+
+  fastify.get('/' + apiPrefix + '/docs', (_, reply) => {
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+  <title><%= projectName %> API</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+</head>
+<body>
+  <script
+    id="api-reference"
+    data-url="/${apiPrefix}/docs/openapi.json"
+    data-configuration='${JSON.stringify({
+      theme: 'moon',
+      layout: 'modern',
+      hideDarkModeToggle: false,
+      showSidebar: true,
+      searchHotKey: 'k',
+    })}'
+  ></script>
+  <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
+</body>
+</html>`;
+    reply.type('text/html').send(html);
+  });
+}

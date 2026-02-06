@@ -1,0 +1,40 @@
+import { Entity, Column, OneToMany<% if (includeRbac) { %>, ManyToMany, JoinTable<% } %>, Relation } from 'typeorm';
+import { BaseEntity } from '@lib/library/modules/pg/entities';
+import type { RefreshTokenEntity } from '@lib/library/modules/pg/entities/<%= appName %>/refresh-token.entity';
+<% if (includeRbac) { %>import type { RoleEntity } from '@lib/library/modules/pg/entities/<%= appName %>/role.entity';<% } %>
+
+@Entity('users')
+export class UserEntity extends BaseEntity {
+  @Column({ unique: true })
+  email: string;
+
+  @Column()
+  password: string;
+
+  @Column({ nullable: true })
+  name?: string;
+
+  @Column({ default: true })
+  isActive: boolean;
+
+<% if (includeMfa) { %>
+  @Column({ default: false })
+  mfaEnabled: boolean;
+
+  @Column({ nullable: true })
+  mfaSecret?: string;
+<% } %>
+
+  @OneToMany('RefreshTokenEntity', 'user')
+  refreshTokens: Relation<RefreshTokenEntity[]>;
+
+<% if (includeRbac) { %>
+  @ManyToMany('RoleEntity', { eager: true })
+  @JoinTable({
+    name: 'user_roles',
+    joinColumn: { name: 'user_id' },
+    inverseJoinColumn: { name: 'role_id' },
+  })
+  roles: Relation<RoleEntity[]>;
+<% } %>
+}

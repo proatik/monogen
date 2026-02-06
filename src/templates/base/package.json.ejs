@@ -1,0 +1,31 @@
+{
+  "name": "<%= projectName %>",
+  "version": "0.0.1",
+  "private": true,
+  "description": "<%= description %>",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "dev:backend": "turbo run dev --filter=@<%= projectName %>/backend",
+    "dev:frontend": "turbo run dev --filter=@<%= projectName %>/frontend",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write \"**/*.{ts,tsx,md,json}\"",
+    "clean": "turbo run clean && rm -rf node_modules"
+  },
+  "devDependencies": {
+    "@types/node": "<%= versions['@types/node'] %>",
+    "prettier": "<%= versions['prettier'] %>",
+    "turbo": "<%= versions['turbo'] %>",
+    "typescript": "<%= versions['typescript'] %>"
+  },
+  "packageManager": "bun@1.2.2",
+  "engines": {
+    "node": ">=20"
+  }
+}

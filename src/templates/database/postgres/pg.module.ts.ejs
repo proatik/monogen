@@ -1,0 +1,28 @@
+import { Global, Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+
+import { EnvService } from '@lib/library/modules/env';
+import { PgService } from '@lib/library/modules/pg/pg.service';
+
+@Global()
+@Module({
+  imports: [
+    TypeOrmModule.forRootAsync({
+      inject: [EnvService],
+      useFactory: (envService: EnvService) => ({
+        type: 'postgres',
+        host: envService.databaseHost,
+        port: envService.databasePort,
+        username: envService.databaseUsername,
+        password: envService.databasePassword,
+        database: envService.databaseName,
+        autoLoadEntities: true,
+        synchronize: false,
+        logging: ['error']
+      })
+    })
+  ],
+  providers: [PgService],
+  exports: [PgService]
+})
+export class PgModule {}

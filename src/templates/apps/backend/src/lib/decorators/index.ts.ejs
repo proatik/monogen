@@ -1,0 +1,8 @@
+<% if (includeAuth) { -%>
+export { PublicRoute, IS_PUBLIC_KEY } from '@lib/library/decorators/public-route.decorator';
+export { CurrentUser } from '@lib/library/decorators/current-user.decorator';
+<% } -%>
+<% if (includeRbac) { -%>
+export { Roles, ROLES_KEY } from '@lib/library/decorators/role.decorator';
+export { Permissions, PERMISSIONS_KEY } from '@lib/library/decorators/permission.decorator';
+<% } -%>

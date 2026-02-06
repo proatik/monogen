@@ -1,0 +1,41 @@
+import { Injectable } from '@nestjs/common';
+import { type HealthIndicatorResult, HealthIndicatorService } from '@nestjs/terminus';
+<% if (isPostgres) { -%>
+
+import { PgService } from '@lib/library/modules/pg/pg.service';
+<% } -%>
+<% if (isMongodb) { -%>
+
+import { MongoService } from '@lib/library/modules/mongo/mongo.service';
+<% } -%>
+
+@Injectable()
+export class DatabaseHealthIndicator {
+  constructor(
+<% if (isPostgres) { -%>
+    private readonly pgService: PgService,
+<% } -%>
+<% if (isMongodb) { -%>
+    private readonly mongoService: MongoService,
+<% } -%>
+    private readonly healthIndicatorService: HealthIndicatorService
+  ) {}
+
+  async pingCheck(key: string): Promise<HealthIndicatorResult> {
+    const indicator = this.healthIndicatorService.check(key);
+    try {
+<% if (isPostgres) { -%>
+      await this.pgService.getDataSource().query('SELECT 1');
+<% } -%>
+<% if (isMongodb) { -%>
+      const isConnected = await this.mongoService.healthCheck();
+      if (!isConnected) {
+        throw new Error('MongoDB connection is not ready');
+      }
+<% } -%>
+      return indicator.up();
+    } catch (error) {
+      return indicator.down({ message: error instanceof Error ? error.message : String(error) });
+    }
+  }
+}

@@ -1,0 +1,173 @@
+import { Injectable } from '@nestjs/common';
+<% if (isPostgres) { -%>
+import { InjectRepository } from '@nestjs/typeorm';
+
+import { Repository } from 'typeorm';
+<% } -%>
+<% if (isMongodb) { -%>
+import { InjectModel } from '@nestjs/mongoose';
+
+import { Model } from 'mongoose';
+<% } -%>
+
+import { NotFoundException } from '@lib/library/exceptions';
+<% if (isPostgres) { -%>
+import { UserEntity } from '@lib/library/modules/pg/entities/<%= appName %>/user.entity';
+<% } -%>
+<% if (isMongodb) { -%>
+import { User } from '@lib/library/modules/mongo/schemas/<%= appName %>/user.schema';
+<% } -%>
+
+import { PaginationDto } from '@app/<%= appName %>/dtos/common/pagination.dto';
+import { UpdateUserDto } from '@app/<%= appName %>/dtos/user/request/update-user.dto';
+
+interface UserResponse {
+  id: string;
+  email: string;
+  name: string | null;
+  isActive: boolean;
+  createdAt: string;
+}
+
+@Injectable()
+export class UserService {
+  constructor(
+<% if (isPostgres) { -%>
+    @InjectRepository(UserEntity)
+    private readonly userRepository: Repository<UserEntity>
+<% } -%>
+<% if (isMongodb) { -%>
+    @InjectModel(User.name)
+    private readonly userModel: Model<User>
+<% } -%>
+  ) {}
+
+<% if (isPostgres) { -%>
+  private toUserResponse(user: UserEntity): UserResponse {
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name ?? null,
+      isActive: user.isActive,
+      createdAt: user.createdAt.toISOString()
+    };
+  }
+<% } -%>
+<% if (isMongodb) { -%>
+  private toUserResponse(user: User): UserResponse {
+    const doc = user as User & { _id: { toString(): string }; createdAt: Date };
+    return {
+      id: doc._id.toString(),
+      email: doc.email,
+      name: doc.name ?? null,
+      isActive: doc.isActive,
+      createdAt: doc.createdAt.toISOString()
+    };
+  }
+<% } -%>
+
+  async findAll(query: PaginationDto) {
+    const { page, limit, sortBy, sortOrder } = query;
+    const skip = (page - 1) * limit;
+
+<% if (isPostgres) { -%>
+    const order: Record<string, 'ASC' | 'DESC'> = {};
+    order[sortBy || 'createdAt'] = sortOrder === 'asc' ? 'ASC' : 'DESC';
+
+    const [users, total] = await this.userRepository.findAndCount({
+      select: ['id', 'email', 'name', 'isActive', 'createdAt'],
+      skip,
+      take: limit,
+      order
+    });
+<% } -%>
+<% if (isMongodb) { -%>
+    const sort: Record<string, 1 | -1> = {};
+    sort[sortBy || 'createdAt'] = sortOrder === 'asc' ? 1 : -1;
+
+    const [users, total] = await Promise.all([
+      this.userModel
+        .find()
+        .select('email name isActive createdAt')
+        .skip(skip)
+        .limit(limit)
+        .sort(sort),
+      this.userModel.countDocuments()
+    ]);
+<% } -%>
+
+    return {
+      items: users.map(user => this.toUserResponse(user)),
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit)
+      }
+    };
+  }
+
+  async findById(id: string) {
+<% if (isPostgres) { -%>
+    const user = await this.userRepository.findOne({
+      where: { id },
+      select: ['id', 'email', 'name', 'isActive', 'createdAt']
+    });
+<% } -%>
+<% if (isMongodb) { -%>
+    const user = await this.userModel
+      .findById(id)
+      .select('email name isActive createdAt');
+<% } -%>
+
+    if (!user) {
+      throw new NotFoundException('User');
+    }
+
+    return this.toUserResponse(user);
+  }
+
+  async update(id: string, dto: UpdateUserDto) {
+<% if (isPostgres) { -%>
+    const user = await this.userRepository.findOne({ where: { id } });
+<% } -%>
+<% if (isMongodb) { -%>
+    const user = await this.userModel.findById(id);
+<% } -%>
+
+    if (!user) {
+      throw new NotFoundException('User');
+    }
+
+<% if (isPostgres) { -%>
+    await this.userRepository.update(id, dto);
+    return this.findById(id);
+<% } -%>
+<% if (isMongodb) { -%>
+    await this.userModel.findByIdAndUpdate(id, dto);
+    return this.findById(id);
+<% } -%>
+  }
+
+  async remove(id: string) {
+<% if (isPostgres) { -%>
+    const user = await this.userRepository.findOne({ where: { id } });
+<% } -%>
+<% if (isMongodb) { -%>
+    const user = await this.userModel.findById(id);
+<% } -%>
+
+    if (!user) {
+      throw new NotFoundException('User');
+    }
+
+<% if (isPostgres) { -%>
+    await this.userRepository.softDelete(id);
+<% } -%>
+<% if (isMongodb) { -%>
+    await this.userModel.findByIdAndUpdate(id, { deletedAt: new Date() });
+<% } -%>
+
+    return { message: 'User deleted successfully' };
+  }
+}

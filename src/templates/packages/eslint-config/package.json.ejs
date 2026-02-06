@@ -1,0 +1,21 @@
+{
+  "name": "@<%= projectName %>/eslint-config",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./base.mjs": "./src/base.mjs",
+    "./nestjs.mjs": "./src/nestjs.mjs",
+    "./nextjs.mjs": "./src/nextjs.mjs"
+  },
+  "dependencies": {
+    "@typescript-eslint/eslint-plugin": "<%= versions['@typescript-eslint/eslint-plugin'] %>",
+    "@typescript-eslint/parser": "<%= versions['@typescript-eslint/parser'] %>",
+    "eslint": "<%= versions['eslint'] %>",
+    "eslint-config-prettier": "<%= versions['eslint-config-prettier'] %>",
+    "eslint-plugin-prettier": "<%= versions['eslint-plugin-prettier'] %>"
+  },
+  "devDependencies": {
+    "typescript": "<%= versions['typescript'] %>"
+  }
+}

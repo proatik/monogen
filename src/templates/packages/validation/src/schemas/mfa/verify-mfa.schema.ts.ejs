@@ -1,0 +1,11 @@
+import { z } from 'zod';
+
+export const verifyMfaSchema = z.object({
+  code: z
+    .string()
+    .length(6)
+    .regex(/^\d+$/)
+    .describe('6-digit MFA verification code. Example: 123456'),
+});
+
+export type VerifyMfaInput = z.infer<typeof verifyMfaSchema>;

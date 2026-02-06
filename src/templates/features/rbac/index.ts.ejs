@@ -1,0 +1,6 @@
+export * from '@app/<%= appName %>/modules/rbac/rbac.module';
+export * from '@app/<%= appName %>/modules/rbac/rbac.service';
+export * from '@lib/library/guards';
+export * from '@lib/library/decorators';
+<% if (isPostgres) { %>export * from '@lib/library/modules/pg/entities/<%= appName %>';<% } %>
+<% if (isMongodb) { %>export * from '@lib/library/modules/mongo/schemas/<%= appName %>';<% } %>

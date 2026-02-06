@@ -1,0 +1,16 @@
+import { z } from 'zod';
+
+export const updateUserSchema = z.object({
+  name: z
+    .string()
+    .min(2)
+    .max(100)
+    .optional()
+    .describe('User full name. Example: John Doe'),
+  isActive: z
+    .boolean()
+    .optional()
+    .describe('User account status'),
+});
+
+export type UpdateUserInput = z.infer<typeof updateUserSchema>;

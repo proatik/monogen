@@ -1,0 +1,17 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { Types } from 'mongoose';
+import { BaseDocument, baseSchemaOptions } from '@lib/library/modules/mongo/schemas';
+
+@Schema(baseSchemaOptions)
+export class Role extends BaseDocument {
+  @Prop({ required: true, unique: true })
+  name: string;
+
+  @Prop()
+  description?: string;
+
+  @Prop({ type: [{ type: Types.ObjectId, ref: 'Permission' }] })
+  permissions: Types.ObjectId[];
+}
+
+export const RoleSchema = SchemaFactory.createForClass(Role);

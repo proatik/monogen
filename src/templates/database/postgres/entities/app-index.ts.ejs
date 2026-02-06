@@ -1,0 +1,12 @@
+<% if (includeAuth) { -%>
+export { UserEntity } from '@lib/library/modules/pg/entities/<%= appName %>/user.entity';
+export { RefreshTokenEntity } from '@lib/library/modules/pg/entities/<%= appName %>/refresh-token.entity';
+export { BlacklistedTokenEntity } from '@lib/library/modules/pg/entities/<%= appName %>/blacklisted-token.entity';
+<% } -%>
+<% if (includeRbac) { -%>
+export { RoleEntity } from '@lib/library/modules/pg/entities/<%= appName %>/role.entity';
+export { PermissionEntity } from '@lib/library/modules/pg/entities/<%= appName %>/permission.entity';
+<% } -%>
+<% if (includeAudit) { -%>
+export { AuditLogEntity } from '@lib/library/modules/pg/entities/<%= appName %>/audit-log.entity';
+<% } -%>

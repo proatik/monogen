@@ -1,0 +1,5 @@
+import { createZodDto } from 'nestjs-zod';
+
+import { createRoleSchema } from '@<%= projectName %>-packages/validation/schemas/rbac';
+
+export class CreateRoleDto extends createZodDto(createRoleSchema) {}

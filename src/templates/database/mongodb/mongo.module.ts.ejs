@@ -1,0 +1,30 @@
+import { Global, Module, OnModuleInit } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
+import mongoose from 'mongoose';
+
+import { EnvService } from '@lib/library/modules/env';
+
+import { MongoService } from '@lib/library/modules/mongo/mongo.service';
+
+@Global()
+@Module({
+  imports: [
+    MongooseModule.forRootAsync({
+      inject: [EnvService],
+      useFactory: (envService: EnvService) => ({
+        uri: envService.mongodbUri,
+      }),
+    }),
+  ],
+  providers: [MongoService],
+  exports: [MongoService],
+})
+export class MongoModule implements OnModuleInit {
+  constructor(private readonly envService: EnvService) {}
+
+  onModuleInit() {
+    if (this.envService.isDevelopment) {
+      mongoose.set('debug', true);
+    }
+  }
+}

@@ -1,0 +1,19 @@
+import { Entity, Column, ManyToOne, JoinColumn, Relation } from 'typeorm';
+import { BaseEntity } from '@lib/library/modules/pg/entities';
+import type { UserEntity } from '@lib/library/modules/pg/entities/<%= appName %>/user.entity';
+
+@Entity('refresh_tokens')
+export class RefreshTokenEntity extends BaseEntity {
+  @Column()
+  token: string;
+
+  @Column({ name: 'user_id' })
+  userId: string;
+
+  @Column({ name: 'expires_at' })
+  expiresAt: Date;
+
+  @ManyToOne('UserEntity', 'refreshTokens', { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'user_id' })
+  user: Relation<UserEntity>;
+}

@@ -1,0 +1,25 @@
+import { Global, Module } from '@nestjs/common';
+<% if (isPostgres) { -%>
+import { TypeOrmModule } from '@nestjs/typeorm';
+
+import { AuditLogEntity } from '@lib/library/modules/pg/entities/<%= appName %>/audit-log.entity';
+<% } -%>
+<% if (isMongodb) { -%>
+import { MongooseModule } from '@nestjs/mongoose';
+
+import { AuditLog, AuditLogSchema } from '@lib/library/modules/mongo/schemas/<%= appName %>/audit-log.schema';
+<% } -%>
+
+import { AuditInterceptor } from '@lib/library/modules/audit/audit.interceptor';
+import { AuditService } from '@lib/library/modules/audit/audit.service';
+
+@Global()
+@Module({
+  imports: [
+<% if (isPostgres) { %>    TypeOrmModule.forFeature([AuditLogEntity])<% } %>
+<% if (isMongodb) { %>    MongooseModule.forFeature([{ name: AuditLog.name, schema: AuditLogSchema }])<% } %>
+  ],
+  providers: [AuditService, AuditInterceptor],
+  exports: [AuditService, AuditInterceptor]
+})
+export class AuditModule {}

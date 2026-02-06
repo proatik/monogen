@@ -1,0 +1,14 @@
+import { z } from 'zod';
+
+export const loginSchema = z.object({
+  email: z
+    .string()
+    .email()
+    .describe('User email address. Example: user@example.com'),
+  password: z
+    .string()
+    .min(8)
+    .describe('User password. Minimum 8 characters'),
+});
+
+export type LoginInput = z.infer<typeof loginSchema>;

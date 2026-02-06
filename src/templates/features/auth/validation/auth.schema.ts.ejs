@@ -1,0 +1,60 @@
+import { z } from 'zod';
+
+export const loginSchema = z.object({
+  email: z
+    .string()
+    .email('Invalid email format')
+    .describe('User email address. Example: user@example.com'),
+  password: z
+    .string()
+    .min(1, 'Password is required')
+    .describe('User password'),
+});
+
+export type LoginDto = z.infer<typeof loginSchema>;
+
+export const registerSchema = z.object({
+  email: z
+    .string()
+    .email('Invalid email format')
+    .describe('User email address. Example: user@example.com'),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters')
+    .describe('User password. Must be at least 8 characters'),
+  name: z
+    .string()
+    .optional()
+    .describe('User display name. Example: John Doe'),
+});
+
+export type RegisterDto = z.infer<typeof registerSchema>;
+
+export const refreshTokenSchema = z.object({
+  refreshToken: z
+    .string()
+    .min(1, 'Refresh token is required')
+    .describe('JWT refresh token received from login or previous refresh'),
+});
+
+export type RefreshTokenDto = z.infer<typeof refreshTokenSchema>;
+<% if (includeMfa) { %>
+
+export const enableMfaSchema = z.object({
+  password: z
+    .string()
+    .min(1, 'Password is required to enable MFA')
+    .describe('Current user password for verification'),
+});
+
+export type EnableMfaDto = z.infer<typeof enableMfaSchema>;
+
+export const verifyMfaSchema = z.object({
+  code: z
+    .string()
+    .length(6, 'MFA code must be 6 digits')
+    .describe('6-digit TOTP code from authenticator app. Example: 123456'),
+});
+
+export type VerifyMfaDto = z.infer<typeof verifyMfaSchema>;
+<% } %>

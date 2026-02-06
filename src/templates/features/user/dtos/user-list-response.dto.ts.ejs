@@ -1,0 +1,13 @@
+import { ApiProperty } from '@nestjs/swagger';
+
+import { PaginatedMetaDto } from '@app/<%= appName %>/dtos/common/paginated-meta.dto';
+
+import { UserResponseDto } from '@app/<%= appName %>/dtos/user/user-response.dto';
+
+export class UserListResponseDto {
+  @ApiProperty({ type: [UserResponseDto], description: 'Array of users' })
+  items: UserResponseDto[];
+
+  @ApiProperty({ type: PaginatedMetaDto, description: 'Pagination metadata' })
+  meta: PaginatedMetaDto;
+}

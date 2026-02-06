@@ -1,0 +1,58 @@
+import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+
+import { CurrentUser, PublicRoute } from '@lib/library/decorators';
+
+import { MessageResponseDto } from '@app/<%= appName %>/dtos/common';
+import { LoginDto, RefreshTokenDto, RegisterDto, TokenResponseDto } from '@app/<%= appName %>/dtos/auth';
+
+import { AuthService } from '@app/<%= appName %>/modules/auth/auth.service';
+
+@ApiTags('Authentication')
+@Controller('auth')
+export class AuthController {
+  constructor(private readonly authService: AuthService) {}
+
+  @Post('register')
+  @PublicRoute()
+  @ApiOperation({ summary: 'Register a new user' })
+  @ApiBody({ type: RegisterDto })
+  @ApiResponse({ status: 201, description: 'User successfully registered', type: TokenResponseDto })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 409, description: 'Email already exists' })
+  async register(@Body() dto: RegisterDto): Promise<TokenResponseDto> {
+    return this.authService.register(dto);
+  }
+
+  @Post('login')
+  @PublicRoute()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Login with email and password' })
+  @ApiBody({ type: LoginDto })
+  @ApiResponse({ status: 200, description: 'Successfully logged in', type: TokenResponseDto })
+  @ApiResponse({ status: 401, description: 'Invalid credentials' })
+  async login(@Body() dto: LoginDto): Promise<TokenResponseDto> {
+    return this.authService.login(dto);
+  }
+
+  @Post('refresh')
+  @PublicRoute()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Refresh access token' })
+  @ApiBody({ type: RefreshTokenDto })
+  @ApiResponse({ status: 200, description: 'Token successfully refreshed', type: TokenResponseDto })
+  @ApiResponse({ status: 401, description: 'Invalid or expired refresh token' })
+  async refresh(@Body() dto: RefreshTokenDto): Promise<TokenResponseDto> {
+    return this.authService.refreshToken(dto.refreshToken);
+  }
+
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('JWT')
+  @ApiOperation({ summary: 'Logout current user' })
+  @ApiResponse({ status: 200, description: 'Successfully logged out', type: MessageResponseDto })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async logout(@CurrentUser('id') userId: string): Promise<MessageResponseDto> {
+    return this.authService.logout(userId);
+  }
+}

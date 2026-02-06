@@ -1,0 +1,5 @@
+import { createZodDto } from 'nestjs-zod';
+
+import { loginSchema } from '@<%= projectName %>-packages/validation/schemas/auth';
+
+export class LoginDto extends createZodDto(loginSchema) {}

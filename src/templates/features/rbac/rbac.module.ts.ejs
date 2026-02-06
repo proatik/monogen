@@ -1,0 +1,40 @@
+import { Module } from '@nestjs/common';
+<% if (isPostgres) { -%>
+import { TypeOrmModule } from '@nestjs/typeorm';
+<% } -%>
+<% if (isMongodb) { -%>
+import { MongooseModule } from '@nestjs/mongoose';
+<% } -%>
+
+<% if (isPostgres) { -%>
+import { PermissionEntity } from '@lib/library/modules/pg/entities/<%= appName %>/permission.entity';
+import { RoleEntity } from '@lib/library/modules/pg/entities/<%= appName %>/role.entity';
+import { UserEntity } from '@lib/library/modules/pg/entities/<%= appName %>/user.entity';
+<% } -%>
+<% if (isMongodb) { -%>
+import { Permission, PermissionSchema } from '@lib/library/modules/mongo/schemas/<%= appName %>/permission.schema';
+import { Role, RoleSchema } from '@lib/library/modules/mongo/schemas/<%= appName %>/role.schema';
+import { User, UserSchema } from '@lib/library/modules/mongo/schemas/<%= appName %>/user.schema';
+<% } -%>
+
+import { RbacController } from '@app/<%= appName %>/modules/rbac/rbac.controller';
+import { RbacService } from '@app/<%= appName %>/modules/rbac/rbac.service';
+
+@Module({
+  imports: [
+<% if (isPostgres) { -%>
+    TypeOrmModule.forFeature([RoleEntity, PermissionEntity, UserEntity]),
+<% } -%>
+<% if (isMongodb) { -%>
+    MongooseModule.forFeature([
+      { name: Role.name, schema: RoleSchema },
+      { name: Permission.name, schema: PermissionSchema },
+      { name: User.name, schema: UserSchema },
+    ]),
+<% } -%>
+  ],
+  controllers: [RbacController],
+  providers: [RbacService],
+  exports: [RbacService],
+})
+export class RbacModule {}

@@ -1,0 +1,32 @@
+{
+  "name": "@<%= projectName %>/frontend",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3001",
+    "build": "next build",
+    "start": "next start -p 3001",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@<%= projectName %>/validation": "workspace:*",
+    "@radix-ui/react-slot": "<%= versions['@radix-ui/react-slot'] %>",
+    "class-variance-authority": "<%= versions['class-variance-authority'] %>",
+    "clsx": "<%= versions['clsx'] %>",
+    "lucide-react": "<%= versions['lucide-react'] %>",
+    "next": "<%= versions['next'] %>",
+    "react": "<%= versions['react'] %>",
+    "react-dom": "<%= versions['react-dom'] %>",
+    "tailwind-merge": "<%= versions['tailwind-merge'] %>"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "<%= versions['@tailwindcss/postcss'] %>",
+    "@types/node": "<%= versions['@types/node'] %>",
+    "@types/react": "<%= versions['@types/react'] %>",
+    "@types/react-dom": "<%= versions['@types/react-dom'] %>",
+    "postcss": "<%= versions['postcss'] %>",
+    "tailwindcss": "<%= versions['tailwindcss'] %>",
+    "typescript": "<%= versions['typescript'] %>"
+  }
+}

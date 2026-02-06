@@ -1,0 +1,53 @@
+# <%= projectName %>
+
+<%= description %>
+
+## Quick Start
+
+```bash
+# Install dependencies
+bun install
+
+# Set up environment
+cp apps/backend/.env.example apps/backend/.env
+
+# Start database
+docker-compose up -d
+
+# Run development server
+bun run dev
+```
+
+## Project Structure
+
+```
+<%= projectName %>/
+├── apps/
+│   ├── backend/          # NestJS API
+<% if (includeWeb) { %>│   └── frontend/         # Next.js App<% } %>
+└── packages/
+    ├── validation/       # Shared Zod schemas
+    └── shared/           # Shared utilities
+```
+
+## Scripts
+
+| Command | Description |
+|---------|-------------|
+| `bun run dev` | Start development server |
+| `bun run build` | Build for production |
+| `bun run lint` | Run linter |
+| `bun run typecheck` | Type check |
+| `bun run test` | Run tests |
+
+## Tech Stack
+
+- **Backend:** NestJS + Fastify
+- **Database:** <%= isPostgres ? 'PostgreSQL + TypeORM' : 'MongoDB + Mongoose' %>
+<% if (includeWeb) { %>- **Frontend:** Next.js + React<% } %>
+- **Validation:** Zod
+<% if (includeScalar) { %>
+## API Documentation
+
+Once running, visit: http://localhost:3000/api/reference
+<% } %>

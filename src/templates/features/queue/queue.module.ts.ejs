@@ -1,0 +1,28 @@
+import { Global, Module } from '@nestjs/common';
+import { BullModule } from '@nestjs/bullmq';
+import { EnvService } from '@lib/library/modules/env';
+import { QueueService } from '@lib/library/modules/queue/queue.service';
+import { ExampleProcessor } from '@lib/library/modules/queue/processors';
+
+@Global()
+@Module({
+  imports: [
+    BullModule.forRootAsync({
+      inject: [EnvService],
+      useFactory: (envService: EnvService) => ({
+        connection: {
+          host: envService.redisHost,
+          port: envService.redisPort,
+          password: envService.redisPassword || undefined,
+          db: envService.redisQueueDb,
+        },
+      }),
+    }),
+    BullModule.registerQueue({
+      name: 'default',
+    }),
+  ],
+  providers: [QueueService, ExampleProcessor],
+  exports: [QueueService, BullModule],
+})
+export class QueueModule {}

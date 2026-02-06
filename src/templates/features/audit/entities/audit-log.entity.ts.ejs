@@ -1,0 +1,35 @@
+import { Entity, Column, Index } from 'typeorm';
+import { BaseEntity } from '@lib/library/modules/pg/entities';
+
+@Entity('audit_logs')
+@Index(['userId'])
+@Index(['resource', 'resourceId'])
+@Index(['createdAt'])
+export class AuditLogEntity extends BaseEntity {
+  @Column({ name: 'user_id', nullable: true })
+  userId?: string;
+
+  @Column()
+  action: string;
+
+  @Column()
+  resource: string;
+
+  @Column({ name: 'resource_id', nullable: true })
+  resourceId?: string;
+
+  @Column({ name: 'old_value', type: 'text', nullable: true })
+  oldValue?: string;
+
+  @Column({ name: 'new_value', type: 'text', nullable: true })
+  newValue?: string;
+
+  @Column({ name: 'ip_address', nullable: true })
+  ipAddress?: string;
+
+  @Column({ name: 'user_agent', nullable: true })
+  userAgent?: string;
+
+  @Column({ type: 'text', nullable: true })
+  metadata?: string;
+}

@@ -1,0 +1,76 @@
+import {
+  Injectable,
+  NestInterceptor,
+  ExecutionContext,
+  CallHandler,
+} from '@nestjs/common';
+import { Observable, tap } from 'rxjs';
+import { AuditService } from '@lib/library/modules/audit/audit.service';
+
+@Injectable()
+export class AuditInterceptor implements NestInterceptor {
+  constructor(private readonly auditService: AuditService) {}
+
+  intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
+    const request = context.switchToHttp().getRequest();
+    const { method, url, user, ip, headers } = request;
+
+    // Only audit mutations (POST, PUT, PATCH, DELETE)
+    if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+      return next.handle();
+    }
+
+    const startTime = Date.now();
+
+    return next.handle().pipe(
+      tap({
+        next: (response) => {
+          this.auditService.log({
+            userId: user?.id,
+            action: this.getAction(method),
+            resource: this.getResource(url),
+            resourceId: request.params?.id,
+            newValue: method !== 'DELETE' ? request.body : undefined,
+            ipAddress: ip,
+            userAgent: headers['user-agent'],
+            metadata: {
+              duration: Date.now() - startTime,
+              statusCode: 200,
+            },
+          });
+        },
+        error: (error) => {
+          this.auditService.log({
+            userId: user?.id,
+            action: this.getAction(method),
+            resource: this.getResource(url),
+            resourceId: request.params?.id,
+            ipAddress: ip,
+            userAgent: headers['user-agent'],
+            metadata: {
+              duration: Date.now() - startTime,
+              error: error.message,
+              statusCode: error.status || 500,
+            },
+          });
+        },
+      }),
+    );
+  }
+
+  private getAction(method: string): string {
+    const actions: Record<string, string> = {
+      POST: 'CREATE',
+      PUT: 'UPDATE',
+      PATCH: 'UPDATE',
+      DELETE: 'DELETE',
+    };
+    return actions[method] || method;
+  }
+
+  private getResource(url: string): string {
+    // Extract resource name from URL (e.g., /api/users/123 -> users)
+    const parts = url.split('/').filter(Boolean);
+    return parts[1] || 'unknown';
+  }
+}

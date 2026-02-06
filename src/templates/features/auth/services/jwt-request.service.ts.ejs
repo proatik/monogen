@@ -1,0 +1,34 @@
+import { Inject, Injectable, Scope } from '@nestjs/common';
+import { REQUEST } from '@nestjs/core';
+import { FastifyRequest } from 'fastify';
+
+import { JwtPayload } from 'jsonwebtoken';
+
+@Injectable({ scope: Scope.REQUEST })
+export class JwtRequestService {
+  constructor(@Inject(REQUEST) private readonly request: FastifyRequest) {}
+
+  get jwt(): JwtPayload | undefined {
+    return (this.request as FastifyRequest & { user?: JwtPayload }).user;
+  }
+
+  get userId(): number | undefined {
+    const jwt = this.jwt;
+    if (!jwt) return undefined;
+    return Number(jwt.sub);
+  }
+
+  get userEmail(): string | undefined {
+    const jwt = this.jwt;
+    if (!jwt) return undefined;
+    return jwt.email as string;
+  }
+
+  get httpBearerAuth(): string | undefined {
+    const authHeader = this.request.headers.authorization;
+    if (!authHeader) return undefined;
+    const [type, token] = authHeader.split(' ');
+    if (type !== 'Bearer') return undefined;
+    return token;
+  }
+}

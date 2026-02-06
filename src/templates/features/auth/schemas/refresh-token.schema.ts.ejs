@@ -1,0 +1,18 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { Types } from 'mongoose';
+import { BaseDocument, baseSchemaOptions } from '@lib/library/modules/mongo/schemas';
+import { User } from '@lib/library/modules/mongo/schemas/<%= appName %>/user.schema';
+
+@Schema(baseSchemaOptions)
+export class RefreshToken extends BaseDocument {
+  @Prop({ required: true })
+  token: string;
+
+  @Prop({ type: Types.ObjectId, ref: 'User', required: true })
+  user: User;
+
+  @Prop({ required: true })
+  expiresAt: Date;
+}
+
+export const RefreshTokenSchema = SchemaFactory.createForClass(RefreshToken);

@@ -1,0 +1,7 @@
+export * from '@app/<%= appName %>/modules/auth/auth.module';
+export * from '@app/<%= appName %>/modules/auth/auth.service';
+export * from '@lib/library/guards';
+export * from '@lib/library/decorators';
+export * from '@lib/library/strategies';
+<% if (isPostgres) { %>export * from '@lib/library/modules/pg/entities/<%= appName %>';<% } %>
+<% if (isMongodb) { %>export * from '@lib/library/modules/mongo/schemas/<%= appName %>';<% } %>

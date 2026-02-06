@@ -1,0 +1,50 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue, JobsOptions } from 'bullmq';
+
+@Injectable()
+export class QueueService {
+  private readonly logger = new Logger(QueueService.name);
+
+  constructor(
+    @InjectQueue('default')
+    private readonly defaultQueue: Queue,
+  ) {}
+
+  async addJob<T>(
+    name: string,
+    data: T,
+    options?: JobsOptions,
+  ): Promise<string> {
+    const job = await this.defaultQueue.add(name, data, {
+      removeOnComplete: true,
+      removeOnFail: 1000,
+      ...options,
+    });
+    this.logger.log(`Job ${name} added with ID: ${job.id}`);
+    return job.id!;
+  }
+
+  async addDelayedJob<T>(
+    name: string,
+    data: T,
+    delayMs: number,
+    options?: JobsOptions,
+  ): Promise<string> {
+    return this.addJob(name, data, {
+      delay: delayMs,
+      ...options,
+    });
+  }
+
+  async getQueueStatus() {
+    const [waiting, active, completed, failed] = await Promise.all([
+      this.defaultQueue.getWaitingCount(),
+      this.defaultQueue.getActiveCount(),
+      this.defaultQueue.getCompletedCount(),
+      this.defaultQueue.getFailedCount(),
+    ]);
+
+    return { waiting, active, completed, failed };
+  }
+}

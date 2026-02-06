@@ -1,0 +1,109 @@
+{
+  "name": "@<%= projectName %>/backend",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "build": "nest build",
+    "dev": "nest start --watch",
+    "start": "node dist/main",
+    "start:prod": "node dist/main",
+    "lint": "eslint \"src/**/*.ts\"",
+    "typecheck": "tsc --noEmit",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:cov": "jest --coverage"
+  },
+  "dependencies": {
+    "@<%= projectName %>/validation": "workspace:*",
+    "@fastify/cookie": "<%= versions['@fastify/cookie'] %>",
+    "@fastify/cors": "<%= versions['@fastify/cors'] %>",
+    "@fastify/helmet": "<%= versions['@fastify/helmet'] %>",
+    "@fastify/multipart": "<%= versions['@fastify/multipart'] %>",
+    "@fastify/static": "<%= versions['@fastify/static'] %>",
+    "@nestjs/common": "<%= versions['@nestjs/common'] %>",
+    "@nestjs/config": "<%= versions['@nestjs/config'] %>",
+    "@nestjs/core": "<%= versions['@nestjs/core'] %>",
+    "@nestjs/platform-fastify": "<%= versions['@nestjs/platform-fastify'] %>",
+<% if (includeAuth) { %>    "@nestjs/jwt": "<%= versions['@nestjs/jwt'] %>",
+    "@nestjs/passport": "<%= versions['@nestjs/passport'] %>",
+    "passport": "<%= versions['passport'] %>",
+    "passport-jwt": "<%= versions['passport-jwt'] %>",
+    "bcryptjs": "<%= versions['bcryptjs'] %>",
+<% } %>
+<% if (includeMfa) { %>    "speakeasy": "<%= versions['speakeasy'] %>",
+    "qrcode": "<%= versions['qrcode'] %>",
+<% } %>
+<% if (isPostgres) { %>    "@nestjs/typeorm": "<%= versions['@nestjs/typeorm'] %>",
+    "typeorm": "<%= versions['typeorm'] %>",
+    "pg": "<%= versions['pg'] %>",
+<% } %>
+<% if (isMongodb) { %>    "@nestjs/mongoose": "<%= versions['@nestjs/mongoose'] %>",
+    "mongoose": "<%= versions['mongoose'] %>",
+<% } %>
+<% if (includeRedis) { %>    "ioredis": "<%= versions['ioredis'] %>",
+<% } %>
+<% if (includeQueue) { %>    "@nestjs/bullmq": "<%= versions['@nestjs/bullmq'] %>",
+    "bullmq": "<%= versions['bullmq'] %>",
+<% } %>
+<% if (includeEmail) { %>    "nodemailer": "<%= versions['nodemailer'] %>",
+    "handlebars": "<%= versions['handlebars'] %>",
+<% } %>
+<% if (includeScalar) { %>    "@nestjs/swagger": "<%= versions['@nestjs/swagger'] %>",
+<% } %>
+<% if (includeHealth) { %>    "@nestjs/terminus": "<%= versions['@nestjs/terminus'] %>",
+    "@nestjs/throttler": "<%= versions['@nestjs/throttler'] %>",
+<% } %>
+    "nestjs-pino": "<%= versions['nestjs-pino'] %>",
+    "nestjs-zod": "<%= versions['nestjs-zod'] %>",
+    "pino-http": "<%= versions['pino-http'] %>",
+    "zod": "<%= versions['zod'] %>",
+    "reflect-metadata": "<%= versions['reflect-metadata'] %>",
+    "rxjs": "<%= versions['rxjs'] %>",
+    "dayjs": "<%= versions['dayjs'] %>"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "<%= versions['@nestjs/cli'] %>",
+    "@nestjs/schematics": "<%= versions['@nestjs/schematics'] %>",
+    "@nestjs/testing": "<%= versions['@nestjs/testing'] %>",
+    "@swc/cli": "<%= versions['@swc/cli'] %>",
+    "@swc/core": "<%= versions['@swc/core'] %>",
+    "@types/jest": "<%= versions['@types/jest'] %>",
+    "@types/node": "<%= versions['@types/node'] %>",
+<% if (includeAuth) { %>    "@types/bcryptjs": "<%= versions['@types/bcryptjs'] %>",
+    "@types/passport-jwt": "<%= versions['@types/passport-jwt'] %>",
+<% } %>
+<% if (includeMfa) { %>    "@types/speakeasy": "<%= versions['@types/speakeasy'] %>",
+    "@types/qrcode": "<%= versions['@types/qrcode'] %>",
+<% } %>
+<% if (includeEmail) { %>    "@types/nodemailer": "<%= versions['@types/nodemailer'] %>",
+<% } %>
+    "eslint": "<%= versions['eslint'] %>",
+    "jest": "<%= versions['jest'] %>",
+    "pino-pretty": "<%= versions['pino-pretty'] %>",
+    "source-map-support": "<%= versions['source-map-support'] %>",
+    "ts-jest": "<%= versions['ts-jest'] %>",
+    "ts-loader": "<%= versions['ts-loader'] %>",
+    "ts-node": "<%= versions['ts-node'] %>",
+    "tsconfig-paths": "<%= versions['tsconfig-paths'] %>",
+    "typescript": "<%= versions['typescript'] %>"
+  },
+  "jest": {
+    "moduleFileExtensions": ["js", "json", "ts"],
+    "rootDir": ".",
+    "testRegex": ".*\\.spec\\.ts$",
+    "transform": {
+      "^.+\\.(t|j)s$": "ts-jest"
+    },
+    "collectCoverageFrom": ["**/*.(t|j)s"],
+    "coverageDirectory": "./coverage",
+    "testEnvironment": "node",
+    "roots": ["<rootDir>/src/"],
+    "moduleNameMapper": {
+      "^@lib/(.*)$": "<rootDir>/src/lib/$1",
+      "^@modules/(.*)$": "<rootDir>/src/modules/$1",
+<% if (isPostgres) { %>      "^@entities$": "<rootDir>/src/lib/database/entities",
+      "^@entities/(.*)$": "<rootDir>/src/lib/database/entities/$1"<% } %><% if (isMongodb) { %>      "^@schemas$": "<rootDir>/src/lib/database/schemas",
+      "^@schemas/(.*)$": "<rootDir>/src/lib/database/schemas/$1"<% } %>
+    }
+  }
+}

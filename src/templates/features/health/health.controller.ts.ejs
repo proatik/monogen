@@ -1,0 +1,60 @@
+import { Controller, Get, HttpException, HttpStatus, Sse } from '@nestjs/common';
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { HealthCheck } from '@nestjs/terminus';
+<% if (includeAuth) { -%>
+
+import { PublicRoute } from '@lib/library/decorators';
+<% } -%>
+import { HealthService } from '@lib/library/modules/health/health.service';
+
+import { interval, mergeMap } from 'rxjs';
+
+<% if (includeAuth) { -%>
+@PublicRoute()
+<% } -%>
+@ApiTags('Health')
+@Controller('health')
+export class HealthController {
+  constructor(private readonly healthService: HealthService) {}
+
+  @Get()
+  @HealthCheck()
+  @ApiOperation({
+    summary: 'Gets the service health',
+    description: 'Public API - Returns comprehensive health status of all services'
+  })
+  @ApiResponse({ status: 200, description: 'Health check passed' })
+  @ApiResponse({ status: 503, description: 'Health check failed' })
+  async check() {
+    try {
+      return await this.healthService.healthCheck();
+    } catch (error) {
+      throw new HttpException(error, HttpStatus.SERVICE_UNAVAILABLE);
+    }
+  }
+
+  @Get('live')
+  @ApiOperation({ summary: 'Liveness probe' })
+  @ApiResponse({ status: 200, description: 'Service is alive' })
+  liveness(): { status: string } {
+    return { status: 'ok' };
+  }
+
+  @Sse('sse')
+  @HealthCheck()
+  @ApiOperation({
+    summary: 'Gets the service health via SSE',
+    description: 'Public API - Should be consumed by a client that supports Server-Sent Events'
+  })
+  async healthSse() {
+    return interval(60_000).pipe(
+      mergeMap(async () => {
+        return {
+          data: {
+            response: await this.healthService.healthCheck()
+          }
+        };
+      })
+    );
+  }
+}

@@ -1,0 +1,25 @@
+import { Injectable } from '@nestjs/common';
+import { type HealthIndicatorResult, HealthIndicatorService } from '@nestjs/terminus';
+
+import { RedisService } from '@lib/library/modules/redis-cache/redis.service';
+
+@Injectable()
+export class RedisHealthIndicator {
+  constructor(
+    private readonly redisService: RedisService,
+    private readonly healthIndicatorService: HealthIndicatorService
+  ) {}
+
+  async checkHealth(key: string = 'redis_cache'): Promise<HealthIndicatorResult> {
+    const indicator = this.healthIndicatorService.check(key);
+    try {
+      const isHealthy = await this.redisService.healthCheck();
+      if (!isHealthy) {
+        return indicator.down({ message: 'Redis connection failed' });
+      }
+      return indicator.up();
+    } catch (error) {
+      return indicator.down({ message: error instanceof Error ? error.message : String(error) });
+    }
+  }
+}
